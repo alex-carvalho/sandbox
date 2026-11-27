@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
@@ -148,7 +149,7 @@ func emitJSONLog(ctx context.Context, level string, msg string, fields map[strin
 
 	var rec otellog.Record
 	rec.SetTimestamp(time.Now())
-	rec.SetBody(otellog.StringValue(line))
+	rec.SetBody(attribute.StringValue(line))
 	switch level {
 	case "ERROR":
 		rec.SetSeverity(otellog.SeverityError)
@@ -161,9 +162,9 @@ func emitJSONLog(ctx context.Context, level string, msg string, fields map[strin
 		rec.SetSeverityText("INFO")
 	}
 	rec.AddAttributes(
-		otellog.String("trace_id", traceID),
-		otellog.String("span_id", spanID),
-		otellog.String("service.name", serviceName),
+		attribute.String("trace_id", traceID),
+		attribute.String("span_id", spanID),
+		attribute.String("service.name", serviceName),
 	)
 	otelLogger.Emit(ctx, rec)
 }
