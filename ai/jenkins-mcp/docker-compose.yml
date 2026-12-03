@@ -1,0 +1,115 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: keycloak-poc
+    command:
+      - start-dev
+      - --import-realm
+      - --health-enabled=true
+    ports:
+      - "8080:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "false"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    networks:
+      iam-net:
+        aliases:
+          - keycloak
+          - keycloak.local
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/8080 && echo -e 'GET /realms/jenkins-poc/protocol/saml/descriptor HTTP/1.0\\r\\nHost: localhost:8080\\r\\n\\r\\n' >&3 && grep -q 'EntityDescriptor' <&3",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+
+  jenkins:
+    build: ./jenkins
+    container_name: jenkins-poc
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Dio.jenkins.plugins.mcp.server.Endpoint.requireOriginMatch=false"
+      CASC_JENKINS_CONFIG: "/var/jenkins_home/casc.yaml"
+    volumes:
+      - ./jenkins/casc.yaml:/var/jenkins_home/casc.yaml:ro
+      - ./jenkins/init.groovy.d:/usr/share/jenkins/ref/init.groovy.d:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      iam-net:
+        aliases:
+          - jenkins
+          - jenkins.local
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: litellm-postgres-poc
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: litellm
+      POSTGRES_DB: litellm
+    volumes:
+      - litellm_pgdata:/var/lib/postgresql/data
+    networks:
+      iam-net:
+        aliases:
+          - postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: litellm-poc
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      jenkins:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    command:
+      - --config
+      - /app/config.yaml
+      - --port
+      - "4000"
+    environment:
+      LITELLM_MASTER_KEY: "sk-litellm-poc-123"
+      LITELLM_SALT_KEY: "sk-litellm-salt-poc-1234567890"
+      DATABASE_URL: "postgresql://litellm:litellm@postgres:5432/litellm"
+      STORE_MODEL_IN_DB: "True"
+      PROXY_BASE_URL: "http://localhost:4000"
+      UI_USERNAME: "admin"
+      UI_PASSWORD: "admin"
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    networks:
+      iam-net:
+        aliases:
+          - litellm
+
+volumes:
+  litellm_pgdata:
+
+networks:
+  iam-net:
+    driver: bridge

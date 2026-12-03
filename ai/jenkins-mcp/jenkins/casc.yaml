@@ -1,0 +1,70 @@
+jenkins:
+  securityRealm:
+    saml:
+      binding: "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
+      usernameAttributeName: "email"
+      displayNameAttributeName: "givenName"
+      emailAttributeName: "email"
+      groupsAttributeName: "Role"
+      maximumAuthenticationLifetime: 86400
+      usernameCaseConversion: "none"
+      advancedConfiguration:
+        forceAuthn: false
+        spEntityId: "http://localhost:8081/securityRealm/finishLogin"
+      idpMetadataConfiguration:
+        url: "http://keycloak:8080/realms/jenkins-poc/protocol/saml/descriptor"
+        period: 0
+  authorizationStrategy:
+    projectMatrix:
+      entries:
+        - group:
+            name: "jenkins-admin"
+            permissions:
+              - "Overall/Administer"
+        - user:
+            name: "dev.user@example.com"
+            permissions:
+              - "Overall/Administer"
+        - group:
+            name: "team-payments"
+            permissions:
+              - "Overall/Read"
+              - "View/Read"
+        - user:
+            name: "alice.dev@example.com"
+            permissions:
+              - "Overall/Read"
+              - "View/Read"
+        - group:
+            name: "team-catalog"
+            permissions:
+              - "Overall/Read"
+              - "View/Read"
+        - user:
+            name: "bob.dev@example.com"
+            permissions:
+              - "Overall/Read"
+              - "View/Read"
+
+security:
+  jwtBearer:
+    protectedResources:
+      - path: "/mcp-server/mcp"
+        authorizationServer: "http://localhost:8080/realms/jenkins-poc"
+        scopesSupported:
+          - "openid"
+          - "profile"
+          - "email"
+          - "roles"
+    issuers:
+      - jwksUrl: "http://keycloak:8080/realms/jenkins-poc/protocol/openid-connect/certs"
+        allowedAudience: "jenkins-mcp-client"
+        protectedPaths: "/**/api/**,/job/**,/mcp-server/**,/mcp/**,/whoAmI/**"
+        usernameClaim: "email"
+        nameClaim: "givenName"
+        emailClaim: "email"
+        groupsClaim: "roles"
+
+unclassified:
+  location:
+    url: "http://localhost:8081/"

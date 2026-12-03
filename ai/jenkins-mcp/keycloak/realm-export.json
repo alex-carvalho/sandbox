@@ -1,0 +1,287 @@
+{
+  "realm": "jenkins-poc",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "attributes": {
+    "frontendUrl": "http://localhost:8080"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "jenkins-admin",
+        "description": "Administrator role for Jenkins PoC"
+      },
+      {
+        "name": "team-payments",
+        "description": "Payments team - read and build on payments-api"
+      },
+      {
+        "name": "team-catalog",
+        "description": "Catalog team - read and build on catalog-web, read-only on payments-api"
+      },
+      {
+        "name": "default-roles-jenkins-poc",
+        "description": "Default roles for realm jenkins-poc",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "offline_access",
+            "uma_authorization"
+          ]
+        }
+      },
+      {
+        "name": "offline_access",
+        "description": "${role_offline-access}"
+      },
+      {
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-jenkins-poc",
+    "description": "Default roles for realm jenkins-poc",
+    "composite": true,
+    "clientRole": false
+  },
+  "users": [
+    {
+      "username": "dev.user",
+      "email": "dev.user@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Dev",
+      "lastName": "User",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "jenkins-admin",
+        "default-roles-jenkins-poc"
+      ]
+    },
+    {
+      "username": "alice.dev",
+      "email": "alice.dev@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Alice",
+      "lastName": "Payments",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "team-payments",
+        "default-roles-jenkins-poc"
+      ]
+    },
+    {
+      "username": "bob.dev",
+      "email": "bob.dev@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bob",
+      "lastName": "Catalog",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "team-catalog",
+        "default-roles-jenkins-poc"
+      ]
+    },
+    {
+      "username": "service-account-jenkins-mcp-client",
+      "email": "mcp.service@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "MCP",
+      "lastName": "Service",
+      "serviceAccountClientId": "jenkins-mcp-client",
+      "requiredActions": [],
+      "realmRoles": [
+        "jenkins-admin",
+        "default-roles-jenkins-poc"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "http://localhost:8081/securityRealm/finishLogin",
+      "name": "Jenkins SAML 2.0 SP",
+      "protocol": "saml",
+      "enabled": true,
+      "adminUrl": "http://localhost:8081/securityRealm/finishLogin",
+      "baseUrl": "http://localhost:8081/",
+      "redirectUris": [
+        "http://localhost:8081/*"
+      ],
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "saml.authnstatement": "true",
+        "saml.server.signature": "true",
+        "saml.assertion.signature": "true",
+        "saml.client.signature": "false",
+        "saml.encrypt": "false",
+        "saml.force.post.binding": "true",
+        "saml_name_id_format": "email",
+        "saml_force_name_id_format": "true",
+        "saml_assertion_consumer_url_post": "http://localhost:8081/securityRealm/finishLogin",
+        "saml_assertion_consumer_url_redirect": "http://localhost:8081/securityRealm/finishLogin"
+      },
+      "protocolMappers": [
+        {
+          "name": "email",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "email",
+            "attribute.name": "email",
+            "attribute.nameformat": "Basic",
+            "friendly.name": "email"
+          }
+        },
+        {
+          "name": "givenName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "firstName",
+            "attribute.name": "givenName",
+            "attribute.nameformat": "Basic",
+            "friendly.name": "givenName"
+          }
+        },
+        {
+          "name": "role-list",
+          "protocol": "saml",
+          "protocolMapper": "saml-role-list-mapper",
+          "consentRequired": false,
+          "config": {
+            "attribute.name": "Role",
+            "attribute.nameformat": "Basic",
+            "single": "true",
+            "friendly.name": "Role"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "jenkins-mcp-client",
+      "name": "Jenkins MCP & API OIDC Client",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "mcp-secret-123",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://localhost:8081/*",
+        "http://localhost:4000/*",
+        "http://127.0.0.1:4000/*",
+        "http://localhost:6274/*",
+        "http://127.0.0.1:6274/*",
+        "http://localhost:*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "attributes": {
+        "exclude.issuer.from.auth.response": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "email",
+            "claim.name": "email",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "givenName",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "firstName",
+            "claim.name": "givenName",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "jenkins-mcp-client",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ]
+}
