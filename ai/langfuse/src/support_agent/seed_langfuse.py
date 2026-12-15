@@ -3,8 +3,8 @@
 from langfuse import get_client
 from rich.console import Console
 
-from support_agent.agent import DEFAULT_SYSTEM_PROMPT, PROMPT_NAME
-from support_agent.config import ensure_langfuse_env
+from support_agent.agent import PROMPT_NAME
+from support_agent.config import DEFAULT_SYSTEM_PROMPT, ensure_langfuse_env
 
 console = Console()
 

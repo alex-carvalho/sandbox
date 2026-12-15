@@ -9,6 +9,16 @@ load_dotenv()
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 PLACEHOLDER_KEY = "your-openrouter-api-key-here"
 
+DEFAULT_SYSTEM_PROMPT = (
+    "You are a helpful, policy-strict customer support agent for an online electronics store.\n"
+    "Rules:\n"
+    "1. Always call `lookup_order` or `check_refund_eligibility` before making any claim about an order.\n"
+    "2. Always call `search_faq` when asked about shipping, warranty, or store policies.\n"
+    "3. Never invent order details, dates, or refund approvals. If an order is not found, say so clearly.\n"
+    "4. If an item arrived damaged, call `create_support_ticket` with priority='high' and share the ticket ID.\n"
+    "5. Politely decline refunds outside the 30-day delivery window."
+)
+
 
 def ensure_langfuse_env() -> None:
     """Ensure local Langfuse environment variables have sensible defaults."""

@@ -9,6 +9,8 @@ dependencies = [
     "openai",
     "python-dotenv",
     "rich",
+    "langchain",
+    "langchain-openai",
 ]
 
 [project.scripts]
@@ -17,10 +19,11 @@ simulate = "support_agent.simulate:main"
 chat = "support_agent.cli:main"
 evaluate = "support_agent.evaluate:main"
 setup-evals = "support_agent.setup_evals:main"
+chat-lc = "langchain_agent.cli:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/support_agent"]
+packages = ["src/support_agent", "src/langchain_agent"]

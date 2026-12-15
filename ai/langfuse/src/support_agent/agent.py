@@ -5,20 +5,15 @@ from typing import Any
 
 from langfuse import get_client, observe, propagate_attributes
 
-from support_agent.config import ensure_langfuse_env, get_default_model, get_openai_client
+from support_agent.config import (
+    DEFAULT_SYSTEM_PROMPT,
+    ensure_langfuse_env,
+    get_default_model,
+    get_openai_client,
+)
 from support_agent.tools import TOOL_SCHEMAS, execute_tool
 
 PROMPT_NAME = "support-agent-system"
-
-DEFAULT_SYSTEM_PROMPT = (
-    "You are a helpful, policy-strict customer support agent for an online electronics store.\n"
-    "Rules:\n"
-    "1. Always call `lookup_order` or `check_refund_eligibility` before making any claim about an order.\n"
-    "2. Always call `search_faq` when asked about shipping, warranty, or store policies.\n"
-    "3. Never invent order details, dates, or refund approvals. If an order is not found, say so clearly.\n"
-    "4. If an item arrived damaged, call `create_support_ticket` with priority='high' and share the ticket ID.\n"
-    "5. Politely decline refunds outside the 30-day delivery window."
-)
 
 
 def load_system_prompt(prompt_label: str = "production") -> tuple[str, Any | None]:
